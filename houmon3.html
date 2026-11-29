@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<title>訪問介護サービス実施記録</title>
+<style>
+:root {
+  --insta-pink: #e1306c;
+  --insta-coral: #f77737;
+  --insta-violet: #833ab4;
+  --monet-sage: #5d8268;
+  --monet-pond: #6fa3ad;
+  --ink: #2b222e;
+  --glass: rgba(255, 252, 254, 0.86);
+  --border-soft: rgba(225, 48, 108, 0.2);
+  --danger: #c92a54;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Mincho ProN", "Yu Gothic", "Meiryo", sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 28px 18px 52px;
+  color: var(--ink);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 16%, rgba(252, 207, 134, 0.62), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(225, 48, 108, 0.36), transparent 42%),
+    radial-gradient(circle at 24% 82%, rgba(131, 58, 180, 0.28), transparent 45%),
+    radial-gradient(circle at 78% 76%, rgba(111, 163, 173, 0.44), transparent 44%),
+    linear-gradient(135deg, #fde2e4 0%, #f8c8d8 28%, #e4c1f9 58%, #b8e0d2 85%, #9ad1d4 100%);
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.34;
+  background:
+    repeating-linear-gradient(
+      -15deg,
+      rgba(255, 255, 255, 0.0) 0px,
+      rgba(255, 255, 255, 0.22) 20px,
+      rgba(255, 255, 255, 0.0) 40px
+    );
+}
+
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.fusion-banner {
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.9), rgba(255, 235, 243, 0.85));
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-left: 5px solid var(--insta-pink);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  box-shadow: 0 12px 28px rgba(131, 58, 180, 0.12);
+  font-size: 0.9rem;
+}
+
+.fusion-banner strong {
+  color: var(--insta-pink);
+}
+
+.input-panel {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 0 18px 42px rgba(131, 58, 180, 0.16);
+  margin-bottom: 28px;
+}
+
+h1 {
+  margin: 0 0 18px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding-bottom: 12px;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--insta-coral), var(--insta-pink), var(--insta-violet), var(--monet-pond)) 1;
+  background: linear-gradient(95deg, var(--insta-violet), var(--insta-pink), var(--insta-coral));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #5a2549;
+  margin-bottom: 6px;
+  letter-spacing: 0.02em;
+}
+
+input[type="text"],
+input[type="date"],
+input[type="time"],
+input[type="number"],
+select,
+textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 0.98rem;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--insta-pink);
+  box-shadow: 0 0 0 3px rgba(225, 48, 108, 0.18);
+}
+
+.checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 226, 238, 0.72), rgba(240, 225, 252, 0.65), rgba(214, 242, 238, 0.65));
+  border: 1px solid var(--border-soft);
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.checkbox-item:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.checkbox-item input[type="checkbox"] {
+  accent-color: var(--insta-pink);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.other-service-box {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.other-service-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #6b2152;
+  margin-bottom: 5px;
+}
+
+.actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+button {
+  padding: 13px 24px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.18s, box-shadow 0.2s, opacity 0.2s;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  opacity: 0.96;
+}
+
+.btn-print {
+  flex: 2;
+  min-width: 220px;
+  color: #ffffff;
+  background: linear-gradient(120deg, var(--insta-coral) 0%, var(--insta-pink) 48%, var(--insta-violet) 82%, var(--monet-pond) 100%);
+  box-shadow: 0 10px 22px rgba(225, 48, 108, 0.3);
+}
+
+.btn-clear {
+  flex: 1;
+  min-width: 160px;
+  color: #ffffff;
+  background: linear-gradient(125deg, #e05780 0%, var(--danger) 100%);
+  box-shadow: 0 8px 18px rgba(201, 42, 84, 0.25);
+}
+
+.print-sheet {
+  background: #fffdfd;
+  border-radius: 20px;
+  padding: 34px;
+  border: 1px solid rgba(225, 48, 108, 0.22);
+  box-shadow: 0 18px 42px rgba(131, 58, 180, 0.16);
+}
+
+.sheet-title {
+  text-align: center;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #6b2152;
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--insta-pink);
+}
+
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 18px;
+  font-size: 0.95rem;
+}
+
+.record-table th,
+.record-table td {
+  border: 1px solid #d8a7bc;
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.record-table th {
+  background: linear-gradient(135deg, #fdf0f5 0%, #f3ecfb 100%);
+  color: #6b2152;
+  width: 18%;
+  font-weight: 700;
+}
+
+.notes-box {
+  min-height: 150px;
+  white-space: pre-wrap;
+}
+
+.sign-area {
+  display: flex;
+  justify-content: flex-end;
+  gap: 22px;
+  margin-top: 26px;
+  flex-wrap: wrap;
+}
+
+.sign-box {
+  border: 1px solid #d8a7bc;
+  border-radius: 10px;
+  background: #fff9fb;
+  width: 190px;
+  height: 76px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: #6b2152;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  body::before {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .container {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .print-sheet {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  .record-table th {
+    background: #f5f5f5 !important;
+    color: #000000 !important;
+  }
+  .record-table th,
+  .record-table td,
+  .sign-box {
+    border-color: #333333 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .sheet-title {
+    color: #000000 !important;
+    border-bottom-color: #000000 !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="input-panel no-print">
+    <h1>訪問介護サービス実施記録</h1>
+    <div class="fusion-banner">
+      <strong>ローカル完結・セキュリティ保護：</strong>
+      入力情報はブラウザ内のメモリ上のみで処理され、外部サーバーや永続ストレージには保存されません。終了時は「入力データを完全消去」を押してください。
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="userName">利用者氏名（必須）</label>
+        <input type="text" id="userName" placeholder="例：山田 太郎" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="careLevel">要介護度</label>
+        <select id="careLevel">
+          <option value="要支援1">要支援1</option>
+          <option value="要支援2">要支援2</option>
+          <option value="要介護1">要介護1</option>
+          <option value="要介護2" selected>要介護2</option>
+          <option value="要介護3">要介護3</option>
+          <option value="要介護4">要介護4</option>
+          <option value="要介護5">要介護5</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="staffName">担当ヘルパー氏名</label>
+        <input type="text" id="staffName" placeholder="例：佐藤 花子" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="visitDate">サービス実施日</label>
+        <input type="date" id="visitDate">
+      </div>
+      <div class="form-group">
+        <label for="startTime">開始時間</label>
+        <input type="time" id="startTime" value="09:00">
+      </div>
+      <div class="form-group">
+        <label for="endTime">終了時間</label>
+        <input type="time" id="endTime" value="10:00">
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 18px;">
+      <label>実施したサービス内容</label>
+      <div class="checkbox-group" id="serviceChecks">
+        <label class="checkbox-item"><input type="checkbox" value="身体：排泄介助"> 身体：排泄介助</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：食事介助"> 身体：食事介助</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：清拭・入浴"> 身体：清拭・入浴</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：更衣・整容"> 身体：更衣・整容</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：移動・移乗"> 身体：移動・移乗</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：服薬確認"> 身体：服薬確認</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：清掃・整理"> 生活：清掃・整理</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：洗濯"> 生活：洗濯</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：調理・配膳"> 生活：調理・配膳</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：買い物代行"> 生活：買い物代行</label>
+      </div>
+      <div class="other-service-box">
+        <label class="other-service-label" for="otherService">その他（自由入力）</label>
+        <input type="text" id="otherService" placeholder="例：通院同行、見守り、季節の行事支援など" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="bp">血圧 (mmHg)</label>
+        <input type="text" id="bp" placeholder="例：128 / 76" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="pulse">脈拍 (回/分)</label>
+        <input type="number" id="pulse" placeholder="例：68" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="temp">体温 (℃)</label>
+        <input type="text" id="temp" placeholder="例：36.5" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="notes">特記事項・利用者の様子・申し送り</label>
+      <textarea id="notes" rows="4" placeholder="食事摂取量、排泄状況、皮膚状態、本人の発言や変化などを記入してください。"></textarea>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-print" onclick="exportPDF()">PDF出力 / 印刷する</button>
+      <button type="button" class="btn-clear" onclick="clearAllData()">入力データを完全消去</button>
+    </div>
+  </div>
+
+  <div class="print-sheet">
+    <div class="sheet-title">訪問介護サービス実施記録票</div>
+
+    <table class="record-table">
+      <tr>
+        <th>利用者氏名</th>
+        <td style="width: 32%; font-weight: 700; font-size: 1.08rem;"><span id="outUserName">（未入力）</span> 様</td>
+        <th>要介護度</th>
+        <td style="width: 32%;"><span id="outCareLevel">要介護2</span></td>
+      </tr>
+      <tr>
+        <th>サービス実施日</th>
+        <td><span id="outDate"></span></td>
+        <th>提供時間</th>
+        <td><span id="outTime">09:00 ～ 10:00</span></td>
+      </tr>
+      <tr>
+        <th>担当ヘルパー</th>
+        <td colspan="3"><span id="outStaffName">（未入力）</span></td>
+      </tr>
+    </table>
+
+    <table class="record-table">
+      <tr>
+        <th>バイタルサイン</th>
+        <td>
+          血圧：<span id="outBp">---</span> mmHg ／
+          脈拍：<span id="outPulse">---</span> 回/分 ／
+          体温：<span id="outTemp">---</span> ℃
+        </td>
+      </tr>
+      <tr>
+        <th>実施サービス内容</th>
+        <td id="outServices">（選択なし）</td>
+      </tr>
+      <tr>
+        <th>特記事項・状態観察</th>
+        <td class="notes-box" id="outNotes"></td>
+      </tr>
+    </table>
+
+    <div class="sign-area">
+      <div class="sign-box">利用者（家族）確認印：</div>
+      <div class="sign-box">サービス提供責任者確認印：</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('visitDate').value = today;
+
+function updatePreview() {
+  const userName = document.getElementById('userName').value.trim();
+  document.getElementById('outUserName').textContent = userName || '（未入力）';
+
+  document.getElementById('outCareLevel').textContent = document.getElementById('careLevel').value;
+
+  const staffName = document.getElementById('staffName').value.trim();
+  document.getElementById('outStaffName').textContent = staffName || '（未入力）';
+
+  const visitDate = document.getElementById('visitDate').value;
+  document.getElementById('outDate').textContent = visitDate ? visitDate.replace(/-/g, '/') : '';
+
+  const start = document.getElementById('startTime').value;
+  const end = document.getElementById('endTime').value;
+  document.getElementById('outTime').textContent = `${start} ～ ${end}`;
+
+  const bp = document.getElementById('bp').value.trim();
+  const pulse = document.getElementById('pulse').value.trim();
+  const temp = document.getElementById('temp').value.trim();
+  document.getElementById('outBp').textContent = bp || '---';
+  document.getElementById('outPulse').textContent = pulse || '---';
+  document.getElementById('outTemp').textContent = temp || '---';
+
+  const checked = Array.from(document.querySelectorAll('#serviceChecks input:checked'))
+    .map(cb => cb.value);
+  const otherService = document.getElementById('otherService').value.trim();
+  if (otherService) {
+    checked.push(`その他：${otherService}`);
+  }
+  document.getElementById('outServices').textContent = checked.length > 0 ? checked.join('、 ') : '（選択なし）';
+
+  document.getElementById('outNotes').textContent = document.getElementById('notes').value;
+}
+
+document.querySelectorAll('input, select, textarea').forEach(el => {
+  el.addEventListener('input', updatePreview);
+  el.addEventListener('change', updatePreview);
+});
+
+function exportPDF() {
+  const userName = document.getElementById('userName').value.trim();
+  if (!userName) {
+    alert('利用者氏名を入力してください。');
+    document.getElementById('userName').focus();
+    return;
+  }
+  const originalTitle = document.title;
+  const dateStr = document.getElementById('visitDate').value.replace(/-/g, '');
+  document.title = `訪問介護記録_${userName}_${dateStr}`;
+
+  window.print();
+
+  document.title = originalTitle;
+}
+
+function clearAllData() {
+  if (!confirm('入力された個人情報および記録内容をすべて消去しますか？')) {
+    return;
+  }
+  document.getElementById('userName').value = '';
+  document.getElementById('staffName').value = '';
+  document.getElementById('otherService').value = '';
+  document.getElementById('bp').value = '';
+  document.getElementById('pulse').value = '';
+  document.getElementById('temp').value = '';
+  document.getElementById('notes').value = '';
+  document.querySelectorAll('#serviceChecks input[type="checkbox"]').forEach(cb => cb.checked = false);
+  updatePreview();
+}
+
+updatePreview();
+</script>
+
+</body>
+</html>
