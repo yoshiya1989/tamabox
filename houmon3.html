@@ -197,14 +197,14 @@ textarea:focus {
 
 .actions {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   margin-top: 22px;
   flex-wrap: wrap;
 }
 
 button {
-  padding: 13px 24px;
-  font-size: 0.98rem;
+  padding: 13px 22px;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   border: none;
@@ -219,16 +219,24 @@ button:hover {
 }
 
 .btn-print {
-  flex: 2;
-  min-width: 220px;
+  flex: 1.5;
+  min-width: 190px;
   color: #ffffff;
   background: linear-gradient(120deg, var(--insta-coral) 0%, var(--insta-pink) 48%, var(--insta-violet) 82%, var(--monet-pond) 100%);
   box-shadow: 0 10px 22px rgba(225, 48, 108, 0.3);
 }
 
+.btn-excel {
+  flex: 1.5;
+  min-width: 190px;
+  color: #ffffff;
+  background: linear-gradient(125deg, var(--monet-sage) 0%, var(--monet-pond) 100%);
+  box-shadow: 0 10px 22px rgba(93, 130, 104, 0.28);
+}
+
 .btn-clear {
   flex: 1;
-  min-width: 160px;
+  min-width: 150px;
   color: #ffffff;
   background: linear-gradient(125deg, #e05780 0%, var(--danger) 100%);
   box-shadow: 0 8px 18px rgba(201, 42, 84, 0.25);
@@ -350,7 +358,7 @@ button:hover {
     <h1>訪問介護サービス実施記録</h1>
     <div class="fusion-banner">
       <strong>ローカル完結・セキュリティ保護：</strong>
-      入力情報はブラウザ内のメモリ上のみで処理され、外部サーバーや永続ストレージには保存されません。終了時は「入力データを完全消去」を押してください。
+      外部ライブラリや外部サーバーは一切使用せず、ブラウザ内のメモリ上のみで処理します。終了時は「入力データを完全消去」を押してください。
     </div>
 
     <div class="form-grid">
@@ -433,6 +441,7 @@ button:hover {
 
     <div class="actions">
       <button type="button" class="btn-print" onclick="exportPDF()">PDF出力 / 印刷する</button>
+      <button type="button" class="btn-excel" onclick="exportExcel()">Excel出力 (.xls)</button>
       <button type="button" class="btn-clear" onclick="clearAllData()">入力データを完全消去</button>
     </div>
   </div>
@@ -489,28 +498,24 @@ button:hover {
 const today = new Date().toISOString().split('T')[0];
 document.getElementById('visitDate').value = today;
 
-function updatePreview() {
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getRecordData() {
   const userName = document.getElementById('userName').value.trim();
-  document.getElementById('outUserName').textContent = userName || '（未入力）';
-
-  document.getElementById('outCareLevel').textContent = document.getElementById('careLevel').value;
-
+  const careLevel = document.getElementById('careLevel').value;
   const staffName = document.getElementById('staffName').value.trim();
-  document.getElementById('outStaffName').textContent = staffName || '（未入力）';
-
   const visitDate = document.getElementById('visitDate').value;
-  document.getElementById('outDate').textContent = visitDate ? visitDate.replace(/-/g, '/') : '';
-
-  const start = document.getElementById('startTime').value;
-  const end = document.getElementById('endTime').value;
-  document.getElementById('outTime').textContent = `${start} ～ ${end}`;
-
+  const startTime = document.getElementById('startTime').value;
+  const endTime = document.getElementById('endTime').value;
   const bp = document.getElementById('bp').value.trim();
   const pulse = document.getElementById('pulse').value.trim();
   const temp = document.getElementById('temp').value.trim();
-  document.getElementById('outBp').textContent = bp || '---';
-  document.getElementById('outPulse').textContent = pulse || '---';
-  document.getElementById('outTemp').textContent = temp || '---';
 
   const checked = Array.from(document.querySelectorAll('#serviceChecks input:checked'))
     .map(cb => cb.value);
@@ -518,15 +523,60 @@ function updatePreview() {
   if (otherService) {
     checked.push(`その他：${otherService}`);
   }
-  document.getElementById('outServices').textContent = checked.length > 0 ? checked.join('、 ') : '（選択なし）';
 
-  document.getElementById('outNotes').textContent = document.getElementById('notes').value;
+  const notes = document.getElementById('notes').value;
+
+  return {
+    userName,
+    careLevel,
+    staffName,
+    visitDate,
+    startTime,
+    endTime,
+    bp,
+    pulse,
+    temp,
+    servicesText: checked.length > 0 ? checked.join('、 ') : '（選択なし）',
+    notes
+  };
+}
+
+function updatePreview() {
+  const data = getRecordData();
+
+  document.getElementById('outUserName').textContent = data.userName || '（未入力）';
+  document.getElementById('outCareLevel').textContent = data.careLevel;
+  document.getElementById('outStaffName').textContent = data.staffName || '（未入力）';
+  document.getElementById('outDate').textContent = data.visitDate ? data.visitDate.replace(/-/g, '/') : '';
+  document.getElementById('outTime').textContent = `${data.startTime} ～ ${data.endTime}`;
+
+  document.getElementById('outBp').textContent = data.bp || '---';
+  document.getElementById('outPulse').textContent = data.pulse || '---';
+  document.getElementById('outTemp').textContent = data.temp || '---';
+
+  document.getElementById('outServices').textContent = data.servicesText;
+  document.getElementById('outNotes').textContent = data.notes;
 }
 
 document.querySelectorAll('input, select, textarea').forEach(el => {
   el.addEventListener('input', updatePreview);
   el.addEventListener('change', updatePreview);
 });
+
+function sanitizeFileNamePart(str) {
+  return str.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '');
+}
+
+function getFormattedDateYmd(visitDate) {
+  if (visitDate && /^\d{4}-\d{2}-\d{2}$/.test(visitDate)) {
+    return visitDate.replace(/-/g, '');
+  }
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}${m}${d}`;
+}
 
 function exportPDF() {
   const userName = document.getElementById('userName').value.trim();
@@ -536,12 +586,107 @@ function exportPDF() {
     return;
   }
   const originalTitle = document.title;
-  const dateStr = document.getElementById('visitDate').value.replace(/-/g, '');
-  document.title = `訪問介護記録_${userName}_${dateStr}`;
+  const dateStr = getFormattedDateYmd(document.getElementById('visitDate').value);
+  const cleanCustomerName = sanitizeFileNamePart(userName);
+  document.title = `${cleanCustomerName}${dateStr}`;
 
   window.print();
 
   document.title = originalTitle;
+}
+
+function exportExcel() {
+  const data = getRecordData();
+  if (!data.userName) {
+    alert('利用者氏名を入力してください。');
+    document.getElementById('userName').focus();
+    return;
+  }
+
+  const cleanCustomerName = sanitizeFileNamePart(data.userName) || 'お客様';
+  const ymd = getFormattedDateYmd(data.visitDate);
+  const fileName = `${cleanCustomerName}${ymd}.xls`;
+
+  const displayDate = data.visitDate ? data.visitDate.replace(/-/g, '/') : '';
+  const vitalText = `血圧：${data.bp || '---'} mmHg ／ 脈拍：${data.pulse || '---'} 回/分 ／ 体温：${data.temp || '---'} ℃`;
+  const formattedNotes = escapeHtml(data.notes).replace(/\r?\n/g, '<br>');
+
+  const excelHtml = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: "Yu Gothic", "Meiryo", sans-serif; color: #1f1a24; }
+  h2 { text-align: center; color: #5a2549; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 14px; }
+  th, td { border: 1px solid #9e768f; padding: 8px; text-align: left; vertical-align: top; }
+  th { background-color: #f5eaf0; color: #4a203d; width: 18%; }
+  .notes { height: 120px; }
+  .sign-table { width: 55%; margin-left: auto; }
+  .sign-table td { height: 50px; }
+</style>
+</head>
+<body>
+  <h2>訪問介護サービス実施記録票</h2>
+  <table>
+    <tr>
+      <th>利用者氏名</th>
+      <td><strong>${escapeHtml(data.userName)} 様</strong></td>
+      <th>要介護度</th>
+      <td>${escapeHtml(data.careLevel)}</td>
+    </tr>
+    <tr>
+      <th>サービス実施日</th>
+      <td>${escapeHtml(displayDate)}</td>
+      <th>提供時間</th>
+      <td>${escapeHtml(data.startTime)} ～ ${escapeHtml(data.endTime)}</td>
+    </tr>
+    <tr>
+      <th>担当ヘルパー</th>
+      <td colspan="3">${escapeHtml(data.staffName || '（未入力）')}</td>
+    </tr>
+  </table>
+  <table>
+    <tr>
+      <th>バイタルサイン</th>
+      <td colspan="3">${escapeHtml(vitalText)}</td>
+    </tr>
+    <tr>
+      <th>実施サービス内容</th>
+      <td colspan="3">${escapeHtml(data.servicesText)}</td>
+    </tr>
+    <tr>
+      <th>特記事項・状態観察</th>
+      <td colspan="3" class="notes">${formattedNotes}</td>
+    </tr>
+  </table>
+  <table class="sign-table">
+    <tr>
+      <th>利用者（家族）確認印</th>
+      <th>サービス提供責任者確認印</th>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+  const blob = new Blob([bom, excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function clearAllData() {
