@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<meta name="referrer" content="no-referrer">
+<meta name="google" content="notranslate">
 <title>訪問介護サービス実施記録</title>
 <style>
 :root {
@@ -359,17 +361,17 @@ button:hover {
     <h1>訪問介護サービス実施記録</h1>
     <div class="fusion-banner">
       <strong>ローカル完結・セキュリティ保護：</strong>
-      外部ライブラリや外部サーバーは一切使用せず、ブラウザ内のメモリ上のみで処理します。終了時は「入力データを完全消去」を押してください。
+      外部ライブラリや外部サーバーは一切使用せず、ブラウザ内のメモリ上のみで処理します。入力内容はサーバーへ送信されず、保存もされません(ページを閉じる・再読み込みすると自動で消去されます)。なお、出力済みのPDF・Excelファイルや印刷履歴は消去されませんので、各自で管理してください。
     </div>
 
     <div class="form-grid">
       <div class="form-group">
         <label for="userName">利用者氏名（必須）</label>
-        <input type="text" id="userName" placeholder="例：山田 太郎" autocomplete="off">
+        <input type="text" id="userName" placeholder="例：山田 太郎" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="form-group">
         <label for="careLevel">要介護度</label>
-        <select id="careLevel">
+        <select id="careLevel" autocomplete="off" spellcheck="false" autocapitalize="off">
           <option value="要支援1">要支援1</option>
           <option value="要支援2">要支援2</option>
           <option value="要介護1">要介護1</option>
@@ -381,69 +383,69 @@ button:hover {
       </div>
       <div class="form-group">
         <label for="staffName">担当ヘルパー氏名</label>
-        <input type="text" id="staffName" placeholder="例：佐藤 花子" autocomplete="off">
+        <input type="text" id="staffName" placeholder="例：佐藤 花子" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
     </div>
 
     <div class="form-grid">
       <div class="form-group">
         <label for="visitDate">サービス実施日</label>
-        <input type="date" id="visitDate">
+        <input type="date" id="visitDate" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="form-group">
         <label for="startTime">開始時間</label>
-        <input type="time" id="startTime" value="09:00">
+        <input type="time" id="startTime" value="09:00" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="form-group">
         <label for="endTime">終了時間</label>
-        <input type="time" id="endTime" value="10:00">
+        <input type="time" id="endTime" value="10:00" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
     </div>
 
     <div class="form-group" style="margin-bottom: 18px;">
       <label>実施したサービス内容</label>
       <div class="checkbox-group" id="serviceChecks">
-        <label class="checkbox-item"><input type="checkbox" value="身体：排泄介助"> 身体：排泄介助</label>
-        <label class="checkbox-item"><input type="checkbox" value="身体：食事介助"> 身体：食事介助</label>
-        <label class="checkbox-item"><input type="checkbox" value="身体：清拭・入浴"> 身体：清拭・入浴</label>
-        <label class="checkbox-item"><input type="checkbox" value="身体：更衣・整容"> 身体：更衣・整容</label>
-        <label class="checkbox-item"><input type="checkbox" value="身体：移動・移乗"> 身体：移動・移乗</label>
-        <label class="checkbox-item"><input type="checkbox" value="身体：服薬確認"> 身体：服薬確認</label>
-        <label class="checkbox-item"><input type="checkbox" value="生活：清掃・整理"> 生活：清掃・整理</label>
-        <label class="checkbox-item"><input type="checkbox" value="生活：洗濯"> 生活：洗濯</label>
-        <label class="checkbox-item"><input type="checkbox" value="生活：調理・配膳"> 生活：調理・配膳</label>
-        <label class="checkbox-item"><input type="checkbox" value="生活：買い物代行"> 生活：買い物代行</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：排泄介助" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：排泄介助</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：食事介助" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：食事介助</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：清拭・入浴" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：清拭・入浴</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：更衣・整容" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：更衣・整容</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：移動・移乗" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：移動・移乗</label>
+        <label class="checkbox-item"><input type="checkbox" value="身体：服薬確認" autocomplete="off" spellcheck="false" autocapitalize="off"> 身体：服薬確認</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：清掃・整理" autocomplete="off" spellcheck="false" autocapitalize="off"> 生活：清掃・整理</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：洗濯" autocomplete="off" spellcheck="false" autocapitalize="off"> 生活：洗濯</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：調理・配膳" autocomplete="off" spellcheck="false" autocapitalize="off"> 生活：調理・配膳</label>
+        <label class="checkbox-item"><input type="checkbox" value="生活：買い物代行" autocomplete="off" spellcheck="false" autocapitalize="off"> 生活：買い物代行</label>
       </div>
       <div class="other-service-box">
         <label class="other-service-label" for="otherService">その他（自由入力）</label>
-        <input type="text" id="otherService" placeholder="例：通院同行、見守り、季節の行事支援など" autocomplete="off">
+        <input type="text" id="otherService" placeholder="例：通院同行、見守り、季節の行事支援など" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
     </div>
 
     <div class="form-grid">
       <div class="form-group">
         <label for="bp">血圧 (mmHg)</label>
-        <input type="text" id="bp" placeholder="例：128 / 76" autocomplete="off">
+        <input type="text" id="bp" placeholder="例：128 / 76" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="form-group">
         <label for="pulse">脈拍 (回/分)</label>
-        <input type="number" id="pulse" placeholder="例：68" autocomplete="off">
+        <input type="number" id="pulse" placeholder="例：68" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
       <div class="form-group">
         <label for="temp">体温 (℃)</label>
-        <input type="text" id="temp" placeholder="例：36.5" autocomplete="off">
+        <input type="text" id="temp" placeholder="例：36.5" autocomplete="off" spellcheck="false" autocapitalize="off">
       </div>
     </div>
 
     <div class="form-group">
       <label for="notes">特記事項・利用者の様子・申し送り</label>
-      <textarea id="notes" rows="4" placeholder="食事摂取量、排泄状況、皮膚状態、本人の発言や変化などを記入してください。"></textarea>
+      <textarea id="notes" rows="4" placeholder="食事摂取量、排泄状況、皮膚状態、本人の発言や変化などを記入してください。" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>
     </div>
 
     <div class="actions">
-      <button type="button" class="btn-print" onclick="exportPDF()">PDF出力 / 印刷する</button>
-      <button type="button" class="btn-excel" onclick="exportExcel()">Excel出力 (.xls)</button>
-      <button type="button" class="btn-clear" onclick="clearAllData()">入力データを完全消去</button>
+      <button type="button" class="btn-print" id="btnPrint">PDF出力 / 印刷する</button>
+      <button type="button" class="btn-excel" id="btnExcel">Excel出力 (.xls)</button>
+      <button type="button" class="btn-clear" id="btnClear">入力データを完全消去</button>
     </div>
   </div>
 
@@ -504,7 +506,15 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Excelの数式インジェクション対策：
+// 先頭(空白を除く)が = + - @ やその全角、タブ、CRの場合は全角スペースを前置する
+function safeCell(str) {
+  const s = String(str);
+  return /^[\s\u3000]*[=+\-@＝＋－＠]|^[\t\r]/.test(s) ? '\u3000' + s : s;
 }
 
 function getRecordData() {
@@ -588,11 +598,11 @@ function exportPDF() {
   }
   const originalTitle = document.title;
   const dateStr = getFormattedDateYmd(document.getElementById('visitDate').value);
-  const cleanCustomerName = sanitizeFileNamePart(userName);
+  const cleanCustomerName = sanitizeFileNamePart(userName) || 'お客様';
   document.title = `${cleanCustomerName}${dateStr}`;
 
+  window.addEventListener('afterprint', () => { document.title = originalTitle; }, { once: true });
   window.print();
-
   document.title = originalTitle;
 }
 
@@ -608,9 +618,12 @@ function exportExcel() {
   const ymd = getFormattedDateYmd(data.visitDate);
   const fileName = `${cleanCustomerName}${ymd}.xls`;
 
+  // セルに出力する値はすべて safeCell -> escapeHtml の順で処理する
+  const cell = v => escapeHtml(safeCell(v));
+
   const displayDate = data.visitDate ? data.visitDate.replace(/-/g, '/') : '';
   const vitalText = `血圧：${data.bp || '---'} mmHg ／ 脈拍：${data.pulse || '---'} 回/分 ／ 体温：${data.temp || '---'} ℃`;
-  const formattedNotes = escapeHtml(data.notes).replace(/\r?\n/g, '<br>');
+  const formattedNotes = cell(data.notes).replace(/\r?\n/g, '<br>');
 
   const excelHtml = `
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -622,7 +635,7 @@ function exportExcel() {
   body { font-family: "Yu Gothic", "Meiryo", sans-serif; color: #1f1a24; }
   h2 { text-align: center; color: #5a2549; }
   table { border-collapse: collapse; width: 100%; margin-bottom: 14px; }
-  th, td { border: 1px solid #9e768f; padding: 8px; text-align: left; vertical-align: top; }
+  th, td { border: 1px solid #9e768f; padding: 8px; text-align: left; vertical-align: top; mso-number-format: "\\@"; }
   th { background-color: #f5eaf0; color: #4a203d; width: 18%; }
   .notes { height: 120px; }
   .sign-table { width: 55%; margin-left: auto; }
@@ -634,29 +647,29 @@ function exportExcel() {
   <table>
     <tr>
       <th>利用者氏名</th>
-      <td><strong>${escapeHtml(data.userName)} 様</strong></td>
+      <td><strong>${cell(data.userName)} 様</strong></td>
       <th>要介護度</th>
-      <td>${escapeHtml(data.careLevel)}</td>
+      <td>${cell(data.careLevel)}</td>
     </tr>
     <tr>
       <th>サービス実施日</th>
-      <td>${escapeHtml(displayDate)}</td>
+      <td>${cell(displayDate)}</td>
       <th>提供時間</th>
-      <td>${escapeHtml(data.startTime)} ～ ${escapeHtml(data.endTime)}</td>
+      <td>${cell(data.startTime)} ～ ${cell(data.endTime)}</td>
     </tr>
     <tr>
       <th>担当ヘルパー</th>
-      <td colspan="3">${escapeHtml(data.staffName || '（未入力）')}</td>
+      <td colspan="3">${cell(data.staffName || '（未入力）')}</td>
     </tr>
   </table>
   <table>
     <tr>
       <th>バイタルサイン</th>
-      <td colspan="3">${escapeHtml(vitalText)}</td>
+      <td colspan="3">${cell(vitalText)}</td>
     </tr>
     <tr>
       <th>実施サービス内容</th>
-      <td colspan="3">${escapeHtml(data.servicesText)}</td>
+      <td colspan="3">${cell(data.servicesText)}</td>
     </tr>
     <tr>
       <th>特記事項・状態観察</th>
@@ -690,20 +703,33 @@ function exportExcel() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function resetFields() {
+  ['userName', 'staffName', 'otherService', 'bp', 'pulse', 'temp', 'notes'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('careLevel').value = '要介護2';
+  document.getElementById('visitDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('startTime').value = '09:00';
+  document.getElementById('endTime').value = '10:00';
+  document.querySelectorAll('#serviceChecks input[type="checkbox"]').forEach(cb => cb.checked = false);
+  updatePreview();
+}
+
 function clearAllData() {
   if (!confirm('入力された個人情報および記録内容をすべて消去しますか？')) {
     return;
   }
-  document.getElementById('userName').value = '';
-  document.getElementById('staffName').value = '';
-  document.getElementById('otherService').value = '';
-  document.getElementById('bp').value = '';
-  document.getElementById('pulse').value = '';
-  document.getElementById('temp').value = '';
-  document.getElementById('notes').value = '';
-  document.querySelectorAll('#serviceChecks input[type="checkbox"]').forEach(cb => cb.checked = false);
-  updatePreview();
+  resetFields();
 }
+
+// ページを閉じる・移動する・戻る/進むで復元される場合でも入力を残さない
+window.addEventListener('pagehide', resetFields);
+window.addEventListener('pageshow', e => { if (e.persisted) resetFields(); });
+
+// インラインのonclickをやめ、イベントリスナーで登録する
+document.getElementById('btnPrint').addEventListener('click', exportPDF);
+document.getElementById('btnExcel').addEventListener('click', exportExcel);
+document.getElementById('btnClear').addEventListener('click', clearAllData);
 
 updatePreview();
 </script>
