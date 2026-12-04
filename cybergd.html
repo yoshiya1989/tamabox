@@ -85,6 +85,11 @@ input{user-select:text;-webkit-user-select:text;touch-action:auto}
 <noscript><p style="color:#fff;padding:16px">このゲームはJavaScriptを有効にして遊んでください。</p></noscript>
 </head>
 <body>
+
+
+
+
+
 <div id="game-container">
 <canvas id="gameCanvas"></canvas>
 <div id="ticker"><div class="lbl">🛡️ 豆知識</div><div id="tickWrap"><span id="tickText"></span></div></div>
@@ -1450,5 +1455,193 @@ window.onload = function() {
     requestAnimationFrame(loop);
 };
 </script>
+
+
+<script>
+/* ===== ステージ別 Web Audio BGM システム（クリア後ファンファーレ対応） ===== */
+(function() {
+    let bgmTimer = null;
+    let bgmStep = 0;
+    let currentBgmStage = -1;
+    let bgmMuted = false;
+    let lastClearFanfareTime = 0;
+
+    const muteBtn = document.createElement('button');
+    muteBtn.id = 'bgmBtn';
+    muteBtn.className = 'ui-badge';
+    muteBtn.style.cssText = 'position:absolute;top:76px;right:8px;z-index:50;cursor:pointer;pointer-events:auto;';
+    muteBtn.textContent = '🎵 BGM: ON';
+    muteBtn.onclick = (e) => {
+        e.stopPropagation();
+        bgmMuted = !bgmMuted;
+        muteBtn.textContent = bgmMuted ? '🔇 BGM: OFF' : '🎵 BGM: ON';
+        if (!bgmMuted) initAudio();
+    };
+    document.getElementById('game-container').appendChild(muteBtn);
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function isModalActive() {
+        const ids = ['quiz', 'lec', 'lib', 'start', 'go', 'end', 'cert', 'msg'];
+        return ids.some(id => {
+            const el = document.getElementById(id);
+            return el && getComputedStyle(el).display !== 'none';
+        });
+    }
+
+    function isClearCelebration() {
+        const endEl = document.getElementById('end');
+        const endVisible = endEl && getComputedStyle(endEl).display !== 'none';
+        const cleared = (typeof finalState !== 'undefined' && finalState === 2) ||
+                        (typeof endless !== 'undefined' && endless);
+        return Boolean(endVisible || cleared);
+    }
+
+    const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+    function playTone(freq, time, dur, type, vol, slide = 0) {
+        if (!audioCtx || bgmMuted || !freq) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, time);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(freq * slide, time + dur);
+
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+    }
+
+    // クリア祝賀用のオリジナル短フレーズ（既存曲の引用・類似を避けた独自音列）
+    function playClearFanfare() {
+        if (!audioCtx || bgmMuted || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const notes = [
+            { m: 60, d: 0.14, v: 0.04 },
+            { m: 64, d: 0.14, v: 0.04 },
+            { m: 67, d: 0.14, v: 0.045 },
+            { m: 72, d: 0.28, v: 0.05 },
+            { m: 71, d: 0.14, v: 0.04 },
+            { m: 74, d: 0.14, v: 0.042 },
+            { m: 76, d: 0.45, v: 0.055 }
+        ];
+        let offset = 0;
+        notes.forEach((n, idx) => {
+            playTone(mtof(n.m), now + offset, n.d, 'triangle', n.v);
+            if (idx === notes.length - 1) {
+                playTone(mtof(n.m - 12), now + offset, n.d * 1.1, 'sine', 0.03);
+                playTone(mtof(n.m - 5), now + offset, n.d * 1.1, 'sine', 0.025);
+            }
+            offset += n.d * 0.95;
+        });
+    }
+
+    const TRACKS = [
+        // 0: そびえる城
+        { tempo: 420, wave: 'triangle', padWave: 'sine',
+          mel: [60, 64, 67, 71, 72, 71, 67, 64, 65, 67, 71, 72, 76, 72, 71, 67],
+          bass:[48, 0,  48, 0,  53, 0,  55, 0,  53, 0,  55, 0,  48, 0,  55, 0] },
+        // 1: 国際通り
+        { tempo: 240, wave: 'triangle', padWave: 'triangle',
+          mel: [72, 71, 67, 64, 65, 67, 71, 72, 76, 72, 71, 67, 65, 64, 60, 0],
+          bass:[48, 55, 48, 55, 53, 60, 55, 62, 48, 55, 52, 59, 53, 60, 55, 48] },
+        // 2: ジンベエ水槽
+        { tempo: 480, wave: 'sine', padWave: 'sine',
+          mel: [64, 67, 71, 72, 76, 79, 76, 72, 71, 67, 65, 64, 67, 71, 72, 0],
+          bass:[48, 0,  52, 0,  53, 0,  55, 0,  45, 0,  48, 0,  53, 0,  55, 0] },
+        // 3: 残波岬
+        { tempo: 380, wave: 'triangle', padWave: 'sine',
+          mel: [71, 72, 76, 72, 71, 67, 64, 65, 67, 71, 72, 74, 76, 79, 76, 71],
+          bass:[45, 0,  52, 0,  53, 0,  48, 0,  50, 0,  55, 0,  48, 0,  55, 0] },
+        // 4: 古宇利大橋
+        { tempo: 270, wave: 'triangle', padWave: 'sine',
+          mel: [60, 64, 67, 72, 71, 72, 76, 72, 67, 65, 64, 67, 71, 72, 76, 79],
+          bass:[48, 0,  55, 0,  52, 0,  59, 0,  53, 0,  60, 0,  55, 0,  62, 0] },
+        // 5: 万座毛の断崖
+        { tempo: 340, wave: 'sawtooth', padWave: 'triangle',
+          mel: [60, 0,  67, 65, 64, 67, 71, 72, 76, 0,  74, 72, 71, 67, 65, 67],
+          bass:[48, 48, 55, 55, 53, 53, 48, 48, 45, 45, 53, 53, 55, 55, 48, 55] },
+        // 6: 赤瓦の島
+        { tempo: 450, wave: 'triangle', padWave: 'sine',
+          mel: [67, 64, 60, 64, 65, 67, 71, 72, 71, 67, 65, 64, 60, 64, 67, 0],
+          bass:[48, 0,  53, 0,  48, 0,  55, 0,  45, 0,  53, 0,  55, 0,  48, 0] },
+        // 7: 星降る最終決戦（ボスステージ専用）
+        { tempo: 155, wave: 'sawtooth', padWave: 'square',
+          mel: [64, 64, 76, 75, 76, 71, 72, 69, 64, 64, 76, 77, 76, 72, 71, 68,
+                69, 69, 81, 80, 81, 76, 77, 74, 76, 72, 71, 69, 68, 71, 76, 0],
+          bass:[40, 40, 52, 40, 40, 52, 40, 52, 36, 36, 48, 36, 38, 38, 50, 38,
+                33, 33, 45, 33, 33, 45, 33, 45, 40, 40, 52, 47, 40, 38, 36, 35] }
+    ];
+
+    function tickBgm() {
+        if (typeof castleHeightLevel === 'undefined' || typeof stageOf === 'undefined') return;
+        const st = (typeof finalState !== 'undefined' && finalState === 1) ? 7 : stageOf(castleHeightLevel);
+
+        if (st !== currentBgmStage) {
+            currentBgmStage = st;
+            bgmStep = 0;
+        }
+
+        if (isClearCelebration() && !bgmMuted && audioCtx && audioCtx.state === 'running') {
+            const nowMs = Date.now();
+            if (nowMs - lastClearFanfareTime > 4000) {
+                lastClearFanfareTime = nowMs;
+                playClearFanfare();
+            }
+        }
+
+        const tr = TRACKS[st] || TRACKS[0];
+        const modal = isModalActive();
+        const canPlay = (!paused || modal) && !bgmMuted && audioCtx && audioCtx.state === 'running';
+
+        if (canPlay) {
+            const now = audioCtx.currentTime;
+            const len = tr.mel.length;
+            const idx = bgmStep % len;
+            const mNote = tr.mel[idx];
+            const bNote = tr.bass[idx];
+            const dur = (tr.tempo / 1000) * 1.35;
+            const isBoss = (st === 7);
+            const vScale = modal ? 0.75 : 1.0;
+
+            if (mNote) {
+                playTone(mtof(mNote), now, isBoss ? dur * 0.85 : dur * 1.4, tr.wave, (isBoss ? 0.032 : 0.038) * vScale);
+                if (!isBoss && idx % 4 === 0) {
+                    playTone(mtof(mNote + 12), now + 0.02, dur * 1.8, 'sine', 0.015 * vScale);
+                }
+            }
+            if (bNote) {
+                playTone(mtof(bNote), now, dur * 1.5, tr.padWave, (isBoss ? 0.045 : 0.035) * vScale);
+                if (!isBoss && idx % 4 === 0) {
+                    playTone(mtof(bNote + 7), now, dur * 2.5, 'sine', 0.02 * vScale);
+                }
+            }
+            if (isBoss && idx % 2 === 0) {
+                playTone(idx % 4 === 0 ? 110 : 880, now, 0.04, 'square', 0.018 * vScale, 0.5);
+            }
+            bgmStep++;
+        }
+
+        bgmTimer = setTimeout(tickBgm, tr.tempo);
+    }
+
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+        window.addEventListener(ev, () => {
+            initAudio();
+            if (!bgmTimer) tickBgm();
+        }, { once: true, passive: true });
+    });
+})();
+</script>
+
+
 </body>
 </html>
