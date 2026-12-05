@@ -678,6 +678,7 @@ function waveTick(){
 }
 function wallEffect(v){
  const P=world.pads;let m=1;
+ if(hole&&Math.abs(v.x-hole.x)<hole.w)return 1;
  [[P.firewall.level,.88,.05,.5,.35],[P.osUpdate.level-1,.75,.06,.6,0]].forEach(([lv,fy,sl,base,dm],i)=>{
   if(lv<=0||Math.abs(v.y-screenHeight*fy)>9)return;
   m*=Math.max(.1,base-lv*sl);if(dm)v.hp-=lv*dm;if(i)v.weak=true;
@@ -689,9 +690,11 @@ function drawWalls(){
  [[P.firewall.level,.88,'255,127,80','🔥ファイアウォール'],[P.osUpdate.level-1,.75,'232,67,147','🔄OSアップデート壁']].forEach(([lv,fy,c,name])=>{
   if(lv<=0)return;
   const y=screenHeight*fy,g=wallBreak>0?(gameTime%8<4?.55:.03):.25+.1*Math.sin(gameTime/15);
+  ctx.save();if(hole){ctx.beginPath();ctx.rect(0,0,Math.max(0,hole.x-hole.w),screenHeight);ctx.rect(hole.x+hole.w,0,screenWidth,screenHeight);ctx.clip();}
   ctx.fillStyle='rgba('+c+','+g+')';ctx.fillRect(0,y-8,screenWidth,16);
   ctx.strokeStyle='rgba('+c+',.9)';ctx.lineWidth=2;ctx.strokeRect(-2,y-8,screenWidth+4,16);
   ctx.lineWidth=1;for(let x=(gameTime*.3%22)-22;x<screenWidth;x+=22){ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x,y+8);ctx.stroke();}
+  ctx.restore();if(hole)drawHoleEdge(hole,y);
   const fz=Math.round(12*UIs);ctx.font='bold '+fz+'px sans-serif';ctx.textAlign='left';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,fz*.3);ctx.strokeStyle='rgba(20,10,40,.9)';ctx.fillStyle='#fff';ctx.strokeText(name+' Lv.'+lv,6,y-12);ctx.fillText(name+' Lv.'+lv,6,y-12);
  });
 }
@@ -809,7 +812,7 @@ function startFinal(){finalState=1;const hp=18000*(1+castleHeightLevel*.08)*(1+M
 function gameOver(){if(goFlag)return;goFlag=true;paused=true;
  $('goText').innerHTML='信頼がゼロになり、システムを守りきれませんでした。<br>でも大丈夫。強化したものは残っています!<br><br>💡 '+['壁(ファイアウォールとOSパッチ)を先に育てよう','ウイルス対策ソフトとセキュリティ対策要員で多層防御を作ろう','社員教育で人の守りを固めよう','ひと息タイムに強化を進めよう'][Math.floor(Math.random()*4)];
  $('go').style.display='flex';}
-$('goRetry').onclick=()=>{castleHp=castleMaxHp;viruses.length=0;pulseWaves.length=0;finalState=0;wave={n:wave.n,t:0,phase:'calm',theme:'normal',mul:1};goFlag=false;$('go').style.display='none';paused=modalOpen();banner('🔁 立て直そう!今のうちに強化!');};
+$('goRetry').onclick=()=>{hole=null;breaker=null;darkT=0;rageT=0;chaosWarn=0;traps.length=0;chaosPend.length=0;castleHp=castleMaxHp;viruses.length=0;pulseWaves.length=0;finalState=0;wave={n:wave.n,t:0,phase:'calm',theme:'normal',mul:1};goFlag=false;$('go').style.display='none';paused=modalOpen();banner('🔁 立て直そう!今のうちに強化!');};
 $('goReset').onclick=()=>{noSave=true;try{localStorage.removeItem(SAVE_KEY);}catch(e){}location.reload();};
 $('endReset').onclick=$('goReset').onclick;
 function showEnding(){paused=true;clears++;const R=calcRank();try{localStorage.setItem('cyberCastle_clears',clears);}catch(e){}const min=Math.max(1,Math.round(gameTime/3600));
@@ -900,6 +903,7 @@ function fluffBody(x,y,s,col){
  }
 function tri(x,y,w,h,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x,y-h);ctx.lineTo(x+w,y);ctx.fill();}
 function drawEnemy(v){
+ if(v.lion){drawLion(v);return;}
  v.ph=v.ph??Math.random()*6.28;v.vis=v.type==='stealth'?(Math.sin(gameTime/40+v.ph)>0?1:.3):1;ctx.globalAlpha=v.vis;
  const s=v.size*1.05,y=v.y+Math.sin(gameTime/9+v.ph)*2,x=v.x,slow=v.slowTimer>0;
  const col=slow?'#a8e6ff':ECOL[v.type];
@@ -989,19 +993,162 @@ const player = { x: screenWidth / 2, y: screenHeight * 0.72, radius: 14, speed: 
 let coins = 80, castleHeightLevel = 1, osVersion = 1.0, castleHp = 100, castleMaxHp = 100, castleCodeStored = 0, castleCodeTarget = 20;
 let scpPackages = [], scpTimer = 0, viruses = [], virusSpawnTimer = 0, aiUnits = [], particles = [], castleDebris = [], pulseWaves = [];
 const keys = {};
-let touchStartPos = null, touchCurrentPos = null;
+let touchStartPos = null, touchCurrentPos = null, touchOff = { x: 0, y: -30 };
 
 window.addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; keys[String(e.key).toLowerCase()] = true; });
 window.addEventListener('keyup', e => { keys[String(e.key).toLowerCase()] = false; });
 window.addEventListener('touchstart', e => {
     touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     touchCurrentPos = { ...touchStartPos };
+    // 主人公の近くを触ったときはその相対位置を保ち、離れた所を触ったときは指のすぐ上へ駆け寄る
+    const _ox = player.x - touchStartPos.x, _oy = player.y - touchStartPos.y;
+    touchOff = Math.hypot(_ox, _oy) < 90 ? { x: _ox, y: _oy } : { x: 0, y: -30 };
 }, { passive: true });
 window.addEventListener('touchmove', e => {
     if (!touchStartPos) return;
     touchCurrentPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
 }, { passive: true });
 window.addEventListener('touchend', () => { touchStartPos = null; touchCurrentPos = null; });
+
+/* ---- Lv4以降の突拍子もない攻撃(予告つき) ---- */
+let hole=null,breaker=null,wallT=900,lionT=360,chaosT=1200,chaosLast='',chaosWarn=0,darkT=0,rageT=0,traps=[],chaosPend=[];
+const CHAOS={
+ side:['🚪 裏口から侵入!','バックドア=正規の入口ではなく、裏の抜け道から入る手口。壁だけでは守りきれない!'],
+ dark:['🔒 画面ロック攻撃!','ランサムウェアは画面をロックして焦らせる。落ち着いて、指のまわりだけを頼りに動こう'],
+ trap:['🎁 「無料!」の偽プレゼント!','ベイティング=「無料」「当選」で釣る罠。「無料!」と書かれた🎁には近づかない!'],
+ rage:['🤖 ボットネット暴走!','乗っ取られた機器が一斉に暴走!しばらく敵の足が速くなる'],
+ zero:['⚡ ゼロデイ攻撃!壁が無効に!','ゼロデイ=対策前の弱点を突く攻撃。5秒間、壁が効かない!'],
+ wall:['🧱 壁こわしモンスター出現!','壁に穴があくと、敵がそこから入ってくる。ファイアウォールやOSアップデートで壁を強化すると、穴がふさがる!'],
+ lion:['🦁 巨大獅子舞があらわれた!','ぶつかって下へ押し返そう!何度か押し返すと満足して去っていくよ'],
+ warp:['🌀 ワープ攻撃!','ラテラルムーブメント=侵入後に内部を一気に移動する手口。お城のすぐそばに敵が出現!']
+};
+function pickChaos(){const L=castleHeightLevel;let p=['side','dark','trap'];if(L>=5)p.push('rage','zero');if(L>=6)p.push('warp');p=p.filter(k=>k!==chaosLast);const k=p[Math.floor(Math.random()*p.length)];chaosLast=k;return k;}
+function chaosStart(k){chaosWarn=90;banner('⚠️ 警報!突然の攻撃がくる!');playBeep(300,'square',.3);flash=.4;chaosPend.push({t:90,k:k});}
+function placeNew(v0,x,y){const b=viruses.length;spawnVirus(v0);if(viruses.length>b){const v=viruses[viruses.length-1];v.x=x;v.y=y;return v;}return null;}
+function chaosFire(k){
+ const L=castleHeightLevel,W=screenWidth,H=screenHeight;
+ banner(CHAOS[k][0]);toast(CHAOS[k][1],6000);screenShake=Math.max(screenShake,10);
+ if(k==='side'){const n=Math.min(12,4+Math.floor(L/2));for(let i=0;i<n;i++){placeNew(i%3?0:1,i%2?W-8:8,H*(.38+Math.random()*.3));}}
+ else if(k==='dark'){darkT=360;}
+ else if(k==='rage'){rageT=420;}
+ else if(k==='zero'){wallBreak=300;flash=.7;playBeep(160,'sawtooth',.4);}
+ else if(k==='trap'){for(let i=0;i<3;i++)traps.push({x:W*(.12+Math.random()*.76),y:H*(.3+Math.random()*.5),t:720});}
+ else if(k==='wall'){spawnBreaker();}
+ else if(k==='lion'){spawnLion();}
+ else if(k==='warp'){
+  let c=viruses.filter(v=>!v.boss&&!v.final);
+  while(c.length<3){const v=placeNew(1,W/2,H*.8);if(!v)break;c.push(v);}
+  c.sort(()=>Math.random()-.5).slice(0,Math.min(6,3+Math.floor(L/3))).forEach(v=>{
+   rings.push({x:v.x,y:v.y,r:8,l:1});
+   v.x=world.castle.x+(Math.random()-.5)*180;v.y=world.castle.y+85+Math.random()*40;v.eatTimer=0;
+   rings.push({x:v.x,y:v.y,r:8,l:1});});
+  playBeep(520,'sine',.3);}
+}
+function wallY(){return world.pads.firewall.level>0?screenHeight*.88:screenHeight*.75;}
+function wallsExist(){const P=world.pads;return P.firewall.level>0||P.osUpdate.level>1;}
+function spawnBreaker(){breaker={x:screenWidth*(.2+Math.random()*.6),y:wallY(),t:0};playBeep(180,'sawtooth',.3);}
+function drawBreaker(){const b=breaker;if(!b)return;const a=b.t<70?1:Math.max(0,1-(b.t-70)/15);if(a<=0)return;
+ const x=b.x+(b.t<70?Math.sin(b.t*1.7)*3:0),y=b.y-8,R=38,t=gameTime;
+ ctx.save();ctx.globalAlpha=a;
+ ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;const cr=Math.min(1,b.t/70)*44;
+ ctx.beginPath();ctx.moveTo(x,b.y);ctx.lineTo(x-cr,b.y-8);ctx.moveTo(x,b.y);ctx.lineTo(x+cr,b.y+8);ctx.moveTo(x,b.y);ctx.lineTo(x+cr*.6,b.y-10);ctx.stroke();
+ ctx.strokeStyle='#ffd166';ctx.lineWidth=6;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(x-R*.9,y+R*.1);ctx.lineTo(x-R*1.5,y+R*.9+Math.sin(t/3)*4);ctx.moveTo(x+R*.9,y+R*.1);ctx.lineTo(x+R*1.5,y+R*.9+Math.sin(t/3+1)*4);ctx.stroke();
+ tri(x-R*.6,y-R*.65,R*.2,R*.5,'#ffd166');tri(x+R*.6,y-R*.65,R*.2,R*.5,'#ffd166');
+ ctx.fillStyle='#5b2a86';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.ellipse(x-R*.3,y-R*.5,R*.3,R*.14,-.5,0,7);ctx.fill();
+ [-1,1].forEach(d=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+d*R*.38,y-R*.2,R*.22,0,7);ctx.fill();ctx.fillStyle='#e03131';ctx.beginPath();ctx.arc(x+d*R*.38,y-R*.18,R*.11,0,7);ctx.fill();
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+d*R*.7,y-R*.55);ctx.lineTo(x+d*R*.15,y-R*.4);ctx.stroke();});
+ const mh=R*.2*(.5+Math.abs(Math.sin(b.t/3)));
+ ctx.fillStyle='#2a0a3a';ctx.beginPath();ctx.ellipse(x,y+R*.42,R*.5,mh+4,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff';for(let i=-2;i<=2;i++){tri(x+i*R*.2,y+R*.42-mh,R*.07,R*.14,'#fff');}
+ ctx.textAlign='center';ctx.font='bold 12px sans-serif';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,40,.9)';ctx.fillStyle='#fff';
+ ctx.strokeText('壁こわしモンスター',x,y-R-12);ctx.fillText('壁こわしモンスター',x,y-R-12);
+ ctx.restore();}
+function drawHoleEdge(h,y){ctx.save();const p=.6+.4*Math.sin(gameTime/5);ctx.strokeStyle='rgba(255,90,60,'+p+')';ctx.lineWidth=3;
+ [h.x-h.w,h.x+h.w].forEach(x=>{ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x,y+10);ctx.stroke();});
+ ctx.fillStyle='#8c7a6b';for(let i=0;i<6;i++){ctx.fillRect(h.x-h.w+(i+.5)*h.w/3-3+((i*7)%5),y-5+(i%2)*5,7,6);}
+ ctx.restore();}
+function spawnLion(){const W=screenWidth,L=castleHeightLevel,R=Math.max(70,Math.min(W*.28,130));
+ viruses.push({lion:true,boss:true,type:'tank',x:W*(.3+Math.random()*.4),y:screenHeight+25,R,size:R,speed:.9+(L-6)*.15,hp:1e9,maxHp:1e9,color:'#d63a3a',eatTimer:0,slowTimer:0,hits:0,need:L>=7?5:4,knock:0,leave:false});}
+function drawLion(v){
+ const R=v.R,x=v.x,y=v.y,t=gameTime,k=v.knock>0;
+ ctx.save();
+ const sw=Math.sin(t/12)*6;
+ ctx.fillStyle='#2e8b57';ctx.beginPath();ctx.moveTo(x-R*.8,y+R*.4);ctx.lineTo(x+R*.8,y+R*.4);ctx.lineTo(x+R*.95+sw,y+R*3);ctx.lineTo(x-R*.95+sw,y+R*3);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#ffd166';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+Math.sin(t/12+i)*4,y+R*(.8+i*.4),R*.09,0,7);ctx.fill();}
+ ear(x-R*.7,y-R*.85,R*.3,'#d63a3a',-.4);ear(x+R*.7,y-R*.85,R*.3,'#d63a3a',.4);
+ for(let i=0;i<20;i++){const a=i/20*Math.PI*2,w=Math.sin(t/9+i)*.05;ctx.fillStyle=i%2?'#ffffff':'#ffd166';ctx.beginPath();ctx.arc(x+Math.cos(a)*R*(1+w),y+Math.sin(a)*R*(.95+w),R*.24,0,7);ctx.fill();}
+ ctx.fillStyle='#d63a3a';ctx.beginPath();ctx.arc(x,y,R*.9,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(x-R*.3,y-R*.55,R*.3,R*.15,-.5,0,7);ctx.fill();
+ tri(x,y-R*.85,R*.14,R*.35,'#ffd166');
+ const dx=player.x-x,dy=player.y-y,dd=Math.hypot(dx,dy)||1;
+ [-1,1].forEach(d=>{const ex=x+d*R*.38,ey=y-R*.18;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,R*.24,0,7);ctx.fill();
+  if(k){ctx.strokeStyle='#222';ctx.lineWidth=R*.05;ctx.beginPath();ctx.moveTo(ex-R*.13,ey-R*.13);ctx.lineTo(ex+R*.13,ey+R*.13);ctx.moveTo(ex+R*.13,ey-R*.13);ctx.lineTo(ex-R*.13,ey+R*.13);ctx.stroke();}
+  else{ctx.fillStyle='#111';ctx.beginPath();ctx.arc(ex+dx/dd*R*.07,ey+dy/dd*R*.07,R*.12,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex+dx/dd*R*.07-R*.04,ey+dy/dd*R*.07-R*.04,R*.04,0,7);ctx.fill();}
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=R*.07;ctx.beginPath();ctx.moveTo(x+d*R*.62,y-R*.5);ctx.lineTo(x+d*R*.18,y-R*.42);ctx.stroke();});
+ ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(x,y+R*.1,R*.14,R*.1,0,0,7);ctx.fill();
+ const op=k?.5:.25+.2*Math.abs(Math.sin(t/10)),mh=R*.32*(.6+op);
+ ctx.fillStyle='#4a0d1a';ctx.beginPath();ctx.ellipse(x,y+R*.52,R*.52,mh,0,0,7);ctx.fill();
+ ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(x,y+R*.52+mh*.45,R*.3,mh*.4,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff';for(let i=-2;i<=2;i++)ctx.fillRect(x+i*R*.18-R*.06,y+R*.52-mh*.9,R*.12,R*.16);
+ ctx.textAlign='center';
+ if(k){ctx.font=Math.round(R*.45)+'px sans-serif';ctx.fillText('💫',x,y-R*1.3);}
+ const fz=Math.round(14*UIs);ctx.font='bold '+fz+'px sans-serif';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,10,40,.9)';ctx.fillStyle='#fff';
+ ctx.strokeText('🦁 あと'+(v.need-v.hits)+'回',x,y-R*1.45);ctx.fillText('🦁 あと'+(v.need-v.hits)+'回',x,y-R*1.45);
+ ctx.restore();
+}
+function chaosTick(){
+ if(darkT>0)darkT--;if(rageT>0)rageT--;if(chaosWarn>0)chaosWarn--;
+ for(let i=chaosPend.length-1;i>=0;i--){const e=chaosPend[i];if(--e.t<=0){chaosPend.splice(i,1);if(e.s)chaosStart(e.k);else chaosFire(e.k);}}
+ for(let i=traps.length-1;i>=0;i--){const g=traps[i];
+  if(Math.hypot(player.x-g.x,player.y-g.y)<28){
+   const pen=30+castleHeightLevel*8;coins=Math.max(0,coins-pen);
+   for(let j=0;j<4;j++)placeNew(0,g.x+(j-1.5)*14,g.y+10);
+   rings.push({x:g.x,y:g.y,r:8,l:1});screenShake=14;playBeep(150,'sawtooth',.3);
+   banner('🪤 罠だった!-'+pen+'🪙 ウイルスが飛び出した!');traps.splice(i,1);}
+  else if(--g.t<=0)traps.splice(i,1);}
+ {const P=world.pads;
+  if(breaker){breaker.t++;
+   if(breaker.t===70){hole={x:breaker.x,w:Math.max(45,screenWidth*.13),lv:P.firewall.level+P.osUpdate.level};
+    rings.push({x:breaker.x,y:breaker.y,r:8,l:1});screenShake=18;flash=.5;playBeep(110,'sawtooth',.4);addDebris(breaker.x,breaker.y);addParticles(breaker.x,breaker.y,'#8c7a6b',20);
+    banner('💥 壁に穴があいた!敵が入ってくる!壁を強化すると穴がふさがる');
+    placeNew(2,breaker.x,breaker.y+10);for(let j=0;j<4;j++)placeNew(0,breaker.x+(j-1.5)*20,breaker.y+30);}
+   else if(breaker.t>110)breaker=null;}
+  if(hole){
+   if(P.firewall.level+P.osUpdate.level>hole.lv){rings.push({x:hole.x,y:wallY(),r:8,l:1});addParticles(hole.x,wallY(),'#55efc4',30);coins+=50;playBeep(1300,'triangle',.25);banner('🛠 壁を強化して穴がふさがった!+50🪙');hole=null;}
+   else if(gameTime%90===0&&wave.phase==='fight'){placeNew(Math.random()<.4?1:0,hole.x+(Math.random()-.5)*hole.w,Math.min(screenHeight+20,wallY()+40));}}}
+ for(let i=viruses.length-1;i>=0;i--){const v=viruses[i];if(!v.lion)continue;
+  if(v.knock>0){v.y+=((screenHeight+25)-v.y)*.2;
+   if(--v.knock===0&&v.leave){rings.push({x:v.x,y:v.y,r:8,l:1});const b=150+castleHeightLevel*20;coins+=b;banner('🦁 獅子舞が満足して去っていった!+'+b+'🪙');viruses.splice(i,1);}}
+  else if(Math.hypot(player.x-v.x,player.y-v.y)<v.R+player.radius*.5){
+   v.hits++;v.knock=28;v.frz=28;coins+=20;
+   rings.push({x:v.x,y:v.y,r:8,l:1});rings.push({x:player.x,y:player.y,r:8,l:1});
+   screenShake=16;flash=.35;playBeep(120,'sawtooth',.25);pops.push({x:v.x,y:v.y,t:45,s:'ドーン!'});
+   if(v.hits>=v.need)v.leave=true;else toast('🦁 押し返した!あと'+(v.need-v.hits)+'回',2500);}}
+ const L=castleHeightLevel;
+ if(L<4||finalState===1||wave.phase!=='fight')return;
+ if(L>=5&&L<=7&&!hole&&!breaker&&wallsExist()&&!chaosPend.some(e=>e.k==='wall')){if(--wallT<=0){wallT=2700+Math.floor(Math.random()*900);chaosStart('wall');return;}}
+ if(L>=6&&L<=7&&!viruses.some(v=>v.lion)&&!chaosPend.some(e=>e.k==='lion')){if(--lionT<=0){lionT=2400+Math.floor(Math.random()*600);chaosStart('lion');return;}}
+ if(--chaosT>0)return;
+ chaosT=Math.max(900,2100-(L-4)*90)+Math.floor(Math.random()*600);
+ chaosStart(pickChaos());
+ if(L>=8&&Math.random()<.35)chaosPend.push({t:240,k:pickChaos(),s:true});
+}
+function drawChaos(){
+ ctx.save();
+ drawBreaker();
+ if(hole){ctx.textAlign='center';ctx.font='bold 13px sans-serif';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,10,40,.9)';ctx.fillStyle='rgba(255,120,100,'+(.6+.4*Math.sin(gameTime/5))+')';const hy=wallY()-26;ctx.strokeText('▼ 穴!壁を強化してふさごう ▼',hole.x,hy);ctx.fillText('▼ 穴!壁を強化してふさごう ▼',hole.x,hy);}
+ traps.forEach(g=>{const y=g.y+Math.sin(gameTime/5)*5;ctx.textAlign='center';ctx.globalAlpha=g.t<120&&gameTime%10<5?.4:1;ctx.font='24px sans-serif';ctx.fillText('🎁',g.x,y);ctx.font='bold 12px sans-serif';ctx.fillStyle='#ff4d8d';ctx.fillText('無料!',g.x,y-22);ctx.globalAlpha=1;});
+ if(rageT>0){ctx.fillStyle='rgba(255,40,80,'+(.07+.04*Math.sin(gameTime/6))+')';ctx.fillRect(0,0,screenWidth,screenHeight);}
+ if(chaosWarn>0){ctx.strokeStyle='rgba(255,60,60,'+(.35+.25*Math.sin(gameTime/3))+')';ctx.lineWidth=14;ctx.strokeRect(0,0,screenWidth,screenHeight);
+  ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(255,90,90,'+(.55+.4*Math.sin(gameTime/3))+')';ctx.fillText('⚠ WARNING ⚠',screenWidth/2,screenHeight*.5);}
+ if(darkT>0){const k=Math.min(1,darkT/40,(360-darkT)/40);
+  const gr=ctx.createRadialGradient(player.x,player.y,50,player.x,player.y,170);gr.addColorStop(0,'rgba(8,4,20,0)');gr.addColorStop(1,'rgba(8,4,20,'+(.95*k)+')');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,screenWidth,screenHeight);}
+ ctx.restore();
+}
 
 function spawnVirus(forceIdx) {
     if (viruses.length > 90) return;
@@ -1047,7 +1194,7 @@ function addDebris(x, y) {
 
 function update() {if(wallBreak>0)wallBreak--;
     gameTime++;
-    eventTick();
+    eventTick();chaosTick();
     const P = world.pads;
 
     if (gameTime % 60 === 0 && castleHp < castleMaxHp) castleHp = Math.min(castleMaxHp, castleHp + P.osUpdate.level * 0.7);
@@ -1058,9 +1205,8 @@ function update() {if(wallBreak>0)wallBreak--;
     if (keys['a'] || keys['arrowleft']) moveX -= 1;
     if (keys['d'] || keys['arrowright']) moveX += 1;
     if (touchStartPos && touchCurrentPos) {
-        const dx = touchCurrentPos.x - touchStartPos.x, dy = touchCurrentPos.y - touchStartPos.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 6) { moveX = dx / dist; moveY = dy / dist; }
+        const gx = touchCurrentPos.x + touchOff.x - player.x, gy = touchCurrentPos.y + touchOff.y - player.y, gd = Math.hypot(gx, gy);
+        if (gd > 0.5) { const st = Math.min(gd, player.speed * 10); moveX = gx / gd * st / player.speed; moveY = gy / gd * st / player.speed; }
     }
     if (moveX !== 0 && moveY !== 0 && !touchStartPos) { moveX *= 0.7071; moveY *= 0.7071; }
     if (grab && mouseP) {
@@ -1141,17 +1287,17 @@ function update() {if(wallBreak>0)wallBreak--;
         if (v.type === 'healer') viruses.forEach(o => { if (o !== v && Math.hypot(o.x - v.x, o.y - v.y) < 90) o.hp = Math.min(o.maxHp, o.hp + 0.25); });
         let targetY = world.castle.y;
         if (v.slowTimer > 0) v.slowTimer--; if (v.frz > 0) v.frz--;
-        const spd = v.frz > 0 ? 0 : (v.slowTimer > 0 ? v.speed * 0.45 : v.speed);
+        const spd = (v.frz > 0 ? 0 : (v.slowTimer > 0 ? v.speed * 0.45 : v.speed)) * (rageT > 0 && !v.boss ? 1.7 : 1);
         const wm = (v.lp > 0 || wallBreak > 0) ? 1 : wallEffect(v);
         const ang = Math.atan2(targetY - v.y, world.castle.x - v.x);
         bossMove(v, ang, spd, wm); v.x = Math.max(6, Math.min(screenWidth - 6, v.x)); v.y = Math.min(v.y, screenHeight + 25);
 
-        if (Math.hypot(v.x - world.castle.x, v.y - world.castle.y) < 50) {
+        if (Math.hypot(v.x - world.castle.x, v.y - world.castle.y) < 50 + (v.lion ? v.R * 0.5 : 0)) {
             v.eatTimer++;
             if (v.eatTimer % 15 === 0) {
                 screenShake = 8; addDebris(v.x, v.y); playBeep(140, 'sawtooth', 0.1);
                 if (castleCodeStored > 0) castleCodeStored--;
-                castleHp -= (v.weak ? 2.5 : 5) * stageDiff().dmg;
+                castleHp -= (v.weak ? 2.5 : 5) * (v.lion ? 3 : 1) * stageDiff().dmg;
                 if (castleHp <= 0) {
                     if (castleHeightLevel > stageFloor()) {
                         castleHeightLevel--; castleHp = castleMaxHp; screenShake = 15;
@@ -1338,9 +1484,8 @@ function draw() {
     castleDebris.forEach(d => { ctx.fillStyle = d.color; ctx.globalAlpha = d.life; ctx.fillRect(d.x, d.y, d.size, d.size); });
     ctx.globalAlpha = 1.0;
 
+    drawChaos();
     if (touchStartPos && touchCurrentPos) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(touchStartPos.x, touchStartPos.y, 35, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = 'rgba(255,158,187,0.65)';
         ctx.beginPath(); ctx.arc(touchCurrentPos.x, touchCurrentPos.y, 16, 0, Math.PI * 2); ctx.fill();
     }
